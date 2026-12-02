@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ZARA AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      background: #101426;
+      color: white;
+      font-family: Arial;
+      text-align: center;
+      padding: 25px;
+    }
+    h1 { color: #00e5ff; }
+    input {
+      padding: 14px;
+      width: 85%;
+      border-radius: 12px;
+      border: none;
+    }
+    button {
+      padding: 13px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 12px;
+      background: #00bcd4;
+      color: white;
+    }
+    #reply { margin-top: 25px; }
+  </style>
+</head>
+<body>
+  <h1>ZARA AI</h1>
+  <p>Your Personal AI Assistant</p>
+
+  <input id="message" placeholder="Type your message...">
+  <button onclick="sendMessage()">Send</button>
+
+  <div id="reply"></div>
+
+  <script>
+    async function sendMessage() {
+      const message = document.getElementById("message").value;
+
+      const response = await fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message})
+      });
+
+      const data = await response.json();
+      document.getElementById("reply").innerText = data.reply;
+    }
+  </script>
+</body>
+</html>
