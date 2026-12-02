@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZARA AI</title>
+
 <style>
 body {
   background:#101426;
@@ -39,11 +40,19 @@ button {
 }
 #status {color:#00e5ff}
 </style>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 </head>
+
 <body>
 
 <h1>ZARA AI</h1>
 <p>Your Personal AI Assistant</p>
+
+<button onclick="googleLogin()">Sign in with Google</button>
+<button onclick="logout()">Logout</button>
+<p id="userStatus">Please sign in</p>
 
 <select id="language">
   <option value="ta-IN">தமிழ்</option>
@@ -64,6 +73,39 @@ button {
 <div id="reply">Hello! I am ZARA AI.</div>
 
 <script>
+
+// Replace these values with your Firebase Web App config
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const provider = new firebase.auth.GoogleAuthProvider();
+
+function googleLogin() {
+  auth.signInWithPopup(provider)
+    .catch(error => {
+      document.getElementById("userStatus").textContent =
+        "Login error: " + error.message;
+    });
+}
+
+function logout() {
+  auth.signOut();
+}
+
+auth.onAuthStateChanged(user => {
+  document.getElementById("userStatus").textContent =
+    user ? "Signed in: " + user.email : "Please sign in";
+});
+
 const SpeechRecognition =
   window.SpeechRecognition ||
   window.webkitSpeechRecognition;
@@ -76,30 +118,23 @@ function startVoice() {
   }
 
   const recognition = new SpeechRecognition();
-  recognition.lang =
-    document.getElementById("language").value;
+  recognition.lang = document.getElementById("language").value;
   recognition.continuous = false;
   recognition.interimResults = false;
 
   recognition.onstart = () => {
-    document.getElementById("status").textContent =
-      "Listening...";
+    document.getElementById("status").textContent = "Listening...";
   };
 
-  recognition.onresult = (event) => {
-    const text = event.results[0][0].transcript;
-    document.getElementById("message").value = text;
+  recognition.onresult = event => {
+    document.getElementById("message").value =
+      event.results[0][0].transcript;
     sendMessage();
   };
 
-  recognition.onerror = (event) => {
+  recognition.onerror = event => {
     document.getElementById("status").textContent =
       "Voice error: " + event.error;
-  };
-
-  recognition.onend = () => {
-    document.getElementById("status").textContent =
-      "Listening finished";
   };
 
   recognition.start();
@@ -135,7 +170,6 @@ async function sendMessage() {
     const answer = data.reply || "No reply received";
     output.textContent = answer;
     status.textContent = "ZARA AI replied";
-
     speakReply(answer);
 
   } catch(error) {
@@ -145,17 +179,12 @@ async function sendMessage() {
 }
 
 function speakReply(text) {
-  if (!("speechSynthesis" in window)) {
-    document.getElementById("status").textContent =
-      "Voice output is not supported";
-    return;
-  }
+  if (!("speechSynthesis" in window)) return;
 
   window.speechSynthesis.cancel();
 
   const speech = new SpeechSynthesisUtterance(text);
-  speech.lang =
-    document.getElementById("language").value;
+  speech.lang = document.getElementById("language").value;
   speech.rate = 0.95;
 
   window.speechSynthesis.speak(speech);
@@ -165,10 +194,10 @@ function stopVoice() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
-  document.getElementById("status").textContent =
-    "Voice stopped";
+  document.getElementById("status").textContent = "Voice stopped";
 }
-</script>
 
+</script>
 </body>
 </html>
+
