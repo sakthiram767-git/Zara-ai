@@ -58,13 +58,23 @@ app.post("/chat", async (req, res) => {
       });
     }
 
-    const reply =
-      data.output_text ||
-      data.output?.filter(x => x.type === "message")
-        .flatMap(x => x.content || [])
-        .filter(x => x.type === "text")
-        .map(x => x.text)
-        .join("\n");
+    
+const reply = (data.steps || [])
+  .filter(step => step.type === "model_output")
+  .flatMap(step => step.content || [])
+  .filter(item => item.type === "text")
+  .map(item => item.text || "")
+  .join("\n");
+
+if (!reply.trim()) {
+  console.error("Gemini response:", JSON.stringify(data));
+  return res.status(502).json({
+    error: "Gemini returned no text. Check Render Logs."
+  });
+}
+
+res.json({ reply });
+
 
     res.json({
       reply: reply || "No response received from AI."
