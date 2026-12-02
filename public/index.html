@@ -1,57 +1,90 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>ZARA AI</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    body {
-      background: #101426;
-      color: white;
-      font-family: Arial;
-      text-align: center;
-      padding: 25px;
-    }
-    h1 { color: #00e5ff; }
-    input {
-      padding: 14px;
-      width: 85%;
-      border-radius: 12px;
-      border: none;
-    }
-    button {
-      padding: 13px 20px;
-      margin: 10px;
-      border: none;
-      border-radius: 12px;
-      background: #00bcd4;
-      color: white;
-    }
-    #reply { margin-top: 25px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZARA AI</title>
+<style>
+body {
+  background: #101426;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding: 35px 15px;
+}
+h1 { color: #00e5ff; font-size: 42px; }
+input {
+  width: 85%;
+  padding: 17px;
+  border: none;
+  border-radius: 15px;
+  font-size: 17px;
+}
+button {
+  padding: 15px 35px;
+  margin: 15px;
+  background: #00bcd4;
+  color: white;
+  border: none;
+  border-radius: 15px;
+  font-size: 17px;
+}
+#reply {
+  margin: 25px auto;
+  max-width: 600px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+</style>
 </head>
 <body>
-  <h1>ZARA AI</h1>
-  <p>Your Personal AI Assistant</p>
 
-  <input id="message" placeholder="Type your message...">
-  <button onclick="sendMessage()">Send</button>
+<h1>ZARA AI</h1>
+<p>Your Personal AI Assistant</p>
 
-  <div id="reply"></div>
+<input id="message" placeholder="Ask me anything...">
 
-  <script>
-    async function sendMessage() {
-      const message = document.getElementById("message").value;
+<br>
+<button onclick="sendMessage()">Send</button>
 
-      const response = await fetch("/chat", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({message})
-      });
+<div id="reply">Hello! I am ZARA AI.</div>
 
-      const data = await response.json();
-      document.getElementById("reply").innerText = data.reply;
+<script>
+async function sendMessage() {
+  const input = document.getElementById("message");
+  const output = document.getElementById("reply");
+  const message = input.value.trim();
+
+  if (!message) {
+    output.textContent = "Please enter a message.";
+    return;
+  }
+
+  output.textContent = "ZARA AI is thinking...";
+
+  try {
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI service error");
     }
-  </script>
+
+    output.textContent = data.reply || "No reply received.";
+
+  } catch (error) {
+    output.textContent = "ZARA AI Error: " + error.message;
+  }
+}
+</script>
+
 </body>
 </html>
