@@ -7,35 +7,37 @@
 <title>ZARA AI</title>
 <style>
 body {
-  background: #101426;
-  color: white;
-  font-family: Arial;
-  text-align: center;
-  padding: 35px 15px;
+  background:#101426;
+  color:white;
+  font-family:Arial,sans-serif;
+  text-align:center;
+  padding:25px 15px;
 }
-h1 { color: #00e5ff; font-size: 42px; }
-input {
-  width: 85%;
-  padding: 17px;
-  border: none;
-  border-radius: 15px;
-  font-size: 17px;
+h1 {color:#00e5ff;font-size:38px}
+select,input {
+  padding:14px;
+  width:85%;
+  max-width:400px;
+  border-radius:12px;
+  border:0;
+  margin:8px;
 }
 button {
-  padding: 15px 35px;
-  margin: 15px;
-  background: #00bcd4;
-  color: white;
-  border: none;
-  border-radius: 15px;
-  font-size: 17px;
+  padding:14px 22px;
+  margin:8px;
+  border:0;
+  border-radius:14px;
+  background:#00bcd4;
+  color:white;
+  font-size:16px;
 }
 #reply {
-  margin: 25px auto;
-  max-width: 600px;
-  line-height: 1.6;
-  white-space: pre-wrap;
+  margin:25px auto;
+  max-width:600px;
+  line-height:1.6;
+  white-space:pre-wrap;
 }
+#status {color:#00e5ff}
 </style>
 </head>
 <body>
@@ -43,46 +45,128 @@ button {
 <h1>ZARA AI</h1>
 <p>Your Personal AI Assistant</p>
 
-<input id="message" placeholder="Ask me anything...">
+<select id="language">
+  <option value="ta-IN">தமிழ்</option>
+  <option value="en-IN">English</option>
+</select>
 
 <br>
-<button onclick="sendMessage()">Send</button>
 
+<input id="message" placeholder="Speak or type your message">
+
+<br>
+
+<button onclick="startVoice()">🎙️ Speak</button>
+<button onclick="sendMessage()">Send</button>
+<button onclick="stopVoice()">🔇 Stop Voice</button>
+
+<p id="status">ZARA AI is ready</p>
 <div id="reply">Hello! I am ZARA AI.</div>
 
 <script>
-async function sendMessage() {
-  const input = document.getElementById("message");
-  const output = document.getElementById("reply");
-  const message = input.value.trim();
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
 
-  if (!message) {
-    output.textContent = "Please enter a message.";
+function startVoice() {
+  if (!SpeechRecognition) {
+    document.getElementById("status").textContent =
+      "Speech recognition is not supported. Try Chrome.";
     return;
   }
 
-  output.textContent = "ZARA AI is thinking...";
+  const recognition = new SpeechRecognition();
+  recognition.lang =
+    document.getElementById("language").value;
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    document.getElementById("status").textContent =
+      "Listening...";
+  };
+
+  recognition.onresult = (event) => {
+    const text = event.results[0][0].transcript;
+    document.getElementById("message").value = text;
+    sendMessage();
+  };
+
+  recognition.onerror = (event) => {
+    document.getElementById("status").textContent =
+      "Voice error: " + event.error;
+  };
+
+  recognition.onend = () => {
+    document.getElementById("status").textContent =
+      "Listening finished";
+  };
+
+  recognition.start();
+}
+
+async function sendMessage() {
+  const input = document.getElementById("message");
+  const output = document.getElementById("reply");
+  const status = document.getElementById("status");
+  const message = input.value.trim();
+
+  if (!message) {
+    status.textContent = "Please speak or type something";
+    return;
+  }
+
+  status.textContent = "ZARA AI is thinking...";
+  output.textContent = "";
 
   try {
     const response = await fetch("/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ message })
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({message})
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "AI service error");
+      throw new Error(data.error || "AI error");
     }
 
-    output.textContent = data.reply || "No reply received.";
+    const answer = data.reply || "No reply received";
+    output.textContent = answer;
+    status.textContent = "ZARA AI replied";
 
-  } catch (error) {
-    output.textContent = "ZARA AI Error: " + error.message;
+    speakReply(answer);
+
+  } catch(error) {
+    output.textContent = error.message;
+    status.textContent = "Something went wrong";
   }
+}
+
+function speakReply(text) {
+  if (!("speechSynthesis" in window)) {
+    document.getElementById("status").textContent =
+      "Voice output is not supported";
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang =
+    document.getElementById("language").value;
+  speech.rate = 0.95;
+
+  window.speechSynthesis.speak(speech);
+}
+
+function stopVoice() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  document.getElementById("status").textContent =
+    "Voice stopped";
 }
 </script>
 
