@@ -1,29 +1,25 @@
-
 const express = require("express");
+const path = require("path");
 
 const app = express();
 
 app.use(express.json());
 
+app.use(express.static(path.join(__dirname, "public")));
+
 app.get("/", (req, res) => {
-  res.json({
-    name: "ZARA AI",
-    message: "Hello! I am Zara, your personal AI assistant.",
-    status: "online"
-  });
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 app.get("/health", (req, res) => {
-  res.json({
-    status: "healthy"
-  });
+  res.json({ status: "healthy" });
 });
 
 app.post("/chat", (req, res) => {
   const message = req.body.message || "";
 
   res.json({
-    reply: "Hello! You said: " + message
+    reply: "Hello! I am ZARA AI. You said: " + message
   });
 });
 
