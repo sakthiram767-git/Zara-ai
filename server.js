@@ -73,12 +73,7 @@ if (!reply.trim()) {
   });
 }
 
-res.json({ reply });
-
-
-    res.json({
-      reply: reply || "No response received from AI."
-    });
+return res.json({ reply });
 
   } catch (error) {
     console.error(error);
