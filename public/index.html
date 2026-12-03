@@ -104,9 +104,44 @@ function logout() {
   auth.signOut();
 }
 
-auth.onAuthStateChanged(user => {
-  document.getElementById("userStatus").textContent =
-    user ? "Signed in: " + user.email : "Please sign in";
+auth.onAuthStateChanged(async user => {
+  const status = document.getElementById("userStatus");
+  const output = document.getElementById("reply");
+
+  if (user) {
+    status.textContent = "Signed in: " + user.email;
+    output.textContent = "Loading chat history...";
+
+    try {
+      const snapshot = await db
+        .collection("users")
+        .doc(user.uid)
+        .collection("messages")
+        .orderBy("createdAt", "asc")
+        .limit(50)
+        .get();
+
+      output.textContent = "";
+
+      snapshot.forEach(doc => {
+        const item = doc.data();
+        output.textContent +=
+          (item.role === "user" ? "You: " : "ZARA AI: ") +
+          item.text + "\n\n";
+      });
+
+      if (snapshot.empty) {
+        output.textContent = "Welcome! Start chatting with ZARA AI.";
+      }
+
+    } catch (error) {
+      output.textContent = "Could not load chat history.";
+    }
+
+  } else {
+    status.textContent = "Please sign in";
+    output.textContent = "Please sign in to view your chat history.";
+  }
 });
 
 const SpeechRecognition =
