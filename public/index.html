@@ -183,12 +183,62 @@ async function sendMessage() {
   const output = document.getElementById("reply");
   const status = document.getElementById("status");
   const message = input.value.trim();
+  const user = auth.currentUser;
 
   if (!message) {
     status.textContent = "Please speak or type something";
     return;
   }
 
+  if (!user) {
+    status.textContent = "Please sign in with Google first";
+    return;
+  }
+
+  status.textContent = "ZARA AI is thinking...";
+
+  try {
+    const chatRef = db.collection("users")
+      .doc(user.uid).collection("messages");
+
+    await chatRef.add({
+      role: "user",
+      text: message,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message})
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI error");
+    }
+
+    const answer = data.reply || "No reply received";
+
+    await chatRef.add({
+      role: "assistant",
+      text: answer,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    output.textContent +=
+      "\nYou: " + message +
+      "\nZARA AI: " + answer + "\n";
+
+    input.value = "";
+    status.textContent = "Chat saved successfully";
+    speakReply(answer);
+
+  } catch(error) {
+    status.textContent = "Error: " + error.message;
+  }
+}
   status.textContent = "ZARA AI is thinking...";
   output.textContent = "";
 
